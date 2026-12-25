@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giáng Sinh 2026 - Tặng Duy Hùng</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: radial-gradient(circle at 20% 10%, #162447 0%, #0b1021 55%, #050811 100%);
+      color: #f8fafc;
+    }
+
+    /* Hiệu ứng nhấp nháy đèn cây thông */
+    @keyframes bulbBlink {
+      0%, 100% { opacity: 1; filter: drop-shadow(0 0 8px currentColor); transform: scale(1); }
+      50% { opacity: 0.35; filter: drop-shadow(0 0 2px currentColor); transform: scale(0.86); }
+    }
+    .bulb {
+      animation: bulbBlink 1.5s infinite ease-in-out;
+    }
+
+    /* Lửa lò sưởi bập bùng */
+    @keyframes flameFlicker {
+      0%, 100% { transform: scaleY(1) scaleX(1) translateY(0); opacity: 0.95; }
+      35% { transform: scaleY(1.14) scaleX(0.92) translateY(-3px); opacity: 1; }
+      70% { transform: scaleY(0.9) scaleX(1.06) translateY(1px); opacity: 0.88; }
+    }
+    .flame-main {
+      transform-origin: bottom center;
+      animation: flameFlicker 0.65s infinite ease-in-out;
+    }
+    .flame-sub {
+      transform-origin: bottom center;
+      animation: flameFlicker 0.48s infinite ease-in-out reverse;
+    }
+
+    /* Nhân vật Duy Hùng nhún nhảy nhẹ */
+    @keyframes idleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .hero-float {
+      animation: idleFloat 3s ease-in-out infinite;
+    }
+
+    /* Ông già Noel & tuần lộc bay ngang */
+    @keyframes santaFly {
+      0% { transform: translateX(-28vw) translateY(8px) rotate(-2deg); opacity: 0; }
+      8% { opacity: 1; }
+      50% { transform: translateX(52vw) translateY(-14px) rotate(2deg); opacity: 1; }
+      92% { opacity: 1; }
+      100% { transform: translateX(125vw) translateY(6px) rotate(-1deg); opacity: 0; }
+    }
+    .santa-fly {
+      animation: santaFly 19s linear infinite;
+    }
+
+    /* Đám mây overthinking trôi */
+    @keyframes cloudDrift {
+      0%, 100% { transform: translateX(0) translateY(0); }
+      50% { transform: translateX(10px) translateY(-4px); }
+    }
+    .overthink-cloud {
+      animation: cloudDrift 2.4s ease-in-out infinite;
+    }
+
+    /* Hiệu ứng pop cho toast / quà */
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(12px) scale(0.94); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pop-in {
+      animation: popIn 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards;
+    }
+
+    /* Chế độ Ngắm Sao: làm mờ bớt khung tương tác để bầu trời nổi bật */
+    body.stargaze-mode .ui-chrome {
+      opacity: 0.14;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+    }
+    body.stargaze-mode .stargaze-keep {
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+    .ui-chrome {
+      transition: opacity 0.45s ease;
+    }
+
+    /* Game button style */
+    .game-btn {
+      transition: transform 0.12s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .game-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+    .game-btn:active {
+      transform: translateY(1px) scale(0.97);
+    }
+
+    /* Glass panel */
+    .glass-panel {
+      background: rgba(13, 20, 42, 0.72);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+    }
+  </style>
+</head>
+<body class="relative min-h-screen flex flex-col">
+  <!-- Canvas bầu trời sao, sao băng, tuyết rơi & hiệu ứng game -->
+  <canvas id="skyCanvas" class="fixed inset-0 w-full h-full z-0 cursor-crosshair"></canvas>
+
+  <!-- Ông già Noel & tuần lộc bay ngang (có thể bấm để nhận quà) -->
+  <button
+    id="santaBtn"
+    type="button"
+    title="Bấm để nhận quà từ Ông già Noel & Tuần lộc!"
+    class="stargaze-keep fixed top-14 sm:top-16 left-0 z-20 santa-fly cursor-pointer focus:outline-none group"
+    aria-label="Nhận quà từ Ông già Noel và Tuần lộc"
+  >
+    <div class="relative flex items-center gap-1 drop-shadow-[0_0_16px_rgba(255,223,128,0.75)]">
+      <svg width="168" height="62" viewBox="0 0 220 80" class="w-32 sm:w-44 h-auto">
+        <!-- Dây cương -->
+        <line x1="65" y1="45" x2="175" y2="38" stroke="#fde68a" stroke-width="2" stroke-dasharray="3 2" />
+        <!-- Tuần lộc -->
+        <g transform="translate(152, 16)">
+          <path d="M16 14 L8 4 M16 14 L24 3 M12 9 L6 9 M20 9 L26 9" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" />
+          <ellipse cx="24" cy="26" rx="16" ry="10" fill="#92400e" />
+          <circle cx="40" cy="20" r="7" fill="#b45309" />
+          <circle cx="47" cy="21" r="3" fill="#ef4444" />
+          <line x1="14" y1="34" x2="10" y2="46" stroke="#78350f" stroke-width="3" stroke-linecap="round" />
+          <line x1="30" y1="34" x2="34" y2="46" stroke="#78350f" stroke-width="3" stroke-linecap="round" />
+        </g>
+        <!-- Xe trượt tuyết -->
+        <path d="M18 52 Q52 64 96 54 L108 34 L94 34 L86 48 L26 48 Z" fill="#dc2626" stroke="#fde047" stroke-width="2" />
+        <path d="M12 60 Q56 68 110 56" fill="none" stroke="#bae6fd" stroke-width="3" stroke-linecap="round" />
+        <!-- Túi quà -->
+        <circle cx="38" cy="41" r="12" fill="#f59e0b" stroke="#fef08a" stroke-width="1.5" />
+        <!-- Ông già Noel -->
+        <circle cx="68" cy="37" r="9" fill="#fed7aa" />
+        <path d="M60 32 Q68 18 79 30 Z" fill="#ef4444" />
+        <circle cx="80" cy="30" r="3.5" fill="#fff" />
+        <path d="M61 40 Q68 51 76 41 Z" fill="#fff" />
+      </svg>
+      <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/90 text-slate-950 shadow group-hover:scale-105 transition">
+        +Quà!
+      </span>
+    </div>
+  </button>
+
+  <!-- Nút Ngắm Sao nổi luôn bấm được -->
+  <div class="stargaze-keep fixed top-3 right-3 sm:top-4 sm:right-5 z-40 flex items-center gap-2">
+    <button
+      id="stargazeToggle"
+      type="button"
+      class="game-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-indigo-500/85 hover:bg-indigo-400 text-white border border-indigo-200/40 shadow-lg shadow-indigo-950/60 flex items-center gap-1.5"
+    >
+      <span>✨</span>
+      <span id="stargazeLabel">Chế độ Ngắm Sao</span>
+    </button>
+    <button
+      id="soundToggle"
+      type="button"
+      class="game-btn px-3 py-2 rounded-full text-xs sm:text-sm font-semibold bg-slate-800/80 hover:bg-slate-700 text-amber-200 border border-white/15 shadow-lg"
+      title="Bật/Tắt âm thanh ấm áp"
+    >
+      <span id="soundIcon">🔊</span>
+    </button>
+  </div>
+
+  <!-- Toast thông báo (thay thế alert) -->
+  <div id="toastContainer" class="fixed bottom-5 right-4 z-50 flex flex-col gap-2 max-w-xs pointer-events-none"></div>
+
+  <!-- Nội dung chính -->
+  <main class="ui-chrome relative z-10 flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-16 sm:pt-20 pb-8 flex flex-col gap-4 sm:gap-5">
+    <!-- Header & Thanh chỉ số RPG -->
+    <header class="glass-panel rounded-3xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 mb-1.5">
+          <span>🎄 Giáng Sinh 2026 • RPG Edition</span>
+          <span>•</span>
+          <span>Tặng Duy Hùng (12)</span>
+        </div>
+        <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-amber-200 via-rose-200 to-emerald-200 bg-clip-text text-transparent">
+          Trạm Nghỉ Ngơi & Tiếp Sức Cho Duy Hùng
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+          Người bạn đáng trân trọng của <span class="text-amber-300 font-semibold">Trúc</span> trong năm 2026 • Bấm vào cây thông, sao trời, lò sưởi hoặc Ông già Noel để nhận buff!
+        </p>
+      </div>
+
+      <!-- 3 Thanh chỉ số -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 lg:w-[460px]">
+        <div class="bg-slate-900/75 rounded-2xl p-2.5 border border-rose-400/25">
+          <div class="flex justify-between text-[11px] font-semibold mb-1">
+            <span class="text-rose-300">🛡️ Mental Shield</span>
+            <span id="hpVal" class="text-white">80/100</span>
+          </div>
+          <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="hpBar" class="h-full bg-gradient-to-r from-rose-500 to-amber-400 rounded-full transition-all duration-500" style="width: 80%"></div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/75 rounded-2xl p-2.5 border border-cyan-400/25">
+          <div class="flex justify-between text-[11px] font-semibold mb-1">
+            <span class="text-cyan-300">⚛️ Physics Power</span>
+            <span id="mpVal" class="text-white">92/100</span>
+          </div>
+          <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="mpBar" class="h-full bg-gradient-to-r from-cyan-500 to-indigo-400 rounded-full transition-all duration-500" style="width: 92%"></div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/75 rounded-2xl p-2.5 border border-emerald-400/25">
+          <div class="flex justify-between text-[11px] font-semibold mb-1">
+            <span class="text-emerald-300">🏐 Spike Energy</span>
+            <span id="spVal" class="text-white">88/100</span>
+          </div>
+          <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="spBar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-300 rounded-full transition-all duration-500" style="width: 88%"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sân khấu chính: Cây thông + Lò sưởi + Nhân vật Duy Hùng -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      <!-- Cột trái: Cây thông Noel tương tác -->
+      <div class="lg:col-span-5 glass-panel rounded-3xl p-4 sm:p-5 flex flex-col items-center justify-between relative overflow-hidden min-h-[370px]">
+        <div class="w-full flex items-center justify-between text-xs text-slate-300 mb-1">
+          <span class="font-semibold text-amber-200">🎄 Cây Thông Lung Linh</span>
+          <span class="bg-white/10 px-2.5 py-0.5 rounded-full">Đã mở: <strong id="openedCount" class="text-amber-300">0</strong>/6 quà</span>
+        </div>
+
+        <!-- Cây thông SVG có thể bấm từng quả châu & hộp quà -->
+        <svg id="treeSvg" viewBox="0 0 320 350" class="w-full max-w-[310px] h-auto drop-shadow-[0_0_24px_rgba(34,197,94,0.28)]">
+          <!-- Ngôi sao đỉnh -->
+          <polygon
+            id="topStar"
+            points="160,12 172,40 202,42 179,61 187,90 160,74 133,90 141,61 118,42 148,40"
+            fill="#fde047"
+            stroke="#fef9c3"
+            stroke-width="2.5"
+            class="cursor-pointer bulb"
+          />
+          <!-- Tầng lá -->
+          <polygon points="160,64 68,162 252,162" fill="#15803d" />
+          <polygon points="160,115 50,224 270,224" fill="#166534" />
+          <polygon points="160,172 34,292 286,292" fill="#14532d" />
+          <!-- Viền tuyết phủ -->
+          <path d="M160,64 L132,94 Q146,104 160,92 Q174,104 188,94 Z" fill="#f0f9ff" opacity="0.9" />
+          <path d="M160,115 L108,168 Q134,182 160,164 Q186,182 212,168 Z" fill="#f0f9ff" opacity="0.88" />
+          <!-- Thân cây -->
+          <rect x="138" y="292" width="44" height="34" rx="4" fill="#78350f" />
+          <!-- Dây đèn nhấp nháy -->
+          <circle cx="122" cy="142" r="5" fill="#fb7185" class="bulb" style="animation-delay:0s" />
+          <circle cx="198" cy="146" r="5" fill="#38bdf8" class="bulb" style="animation-delay:0.4s" />
+          <circle cx="102" cy="206" r="5.5" fill="#facc15" class="bulb" style="animation-delay:0.8s" />
+          <circle cx="218" cy="210" r="5.5" fill="#c084fc" class="bulb" style="animation-delay:1.2s" />
+          <circle cx="84" cy="272" r="6" fill="#4ade80" class="bulb" style="animation-delay:0.3s" />
+          <circle cx="236" cy="274" r="6" fill="#fb923c" class="bulb" style="animation-delay:0.9s" />
+
+          <!-- Quả châu / hộp quà bấm được -->
+          <g class="ornament cursor-pointer" data-id="0" transform="translate(158, 132)">
+            <circle r="13" fill="#ef4444" stroke="#fecaca" stroke-width="2" />
+            <text y="4" text-anchor="middle" font-size="11" fill="#fff">⚛️</text>
+          </g>
+          <g class="ornament cursor-pointer" data-id="1" transform="translate(126, 188)">
+            <circle r="13" fill="#0ea5e9" stroke="#bae6fd" stroke-width="2" />
+            <text y="4" text-anchor="middle" font-size="11" fill="#fff">🏐</text>
+          </g>
+          <g class="ornament cursor-pointer" data-id="2" transform="translate(194, 192)">
+            <circle r="13" fill="#eab308" stroke="#fef08a" stroke-width="2" />
+            <text y="4" text-anchor="middle" font-size="11" fill="#fff">⭐</text>
+          </g>
+          <g class="ornament cursor-pointer" data-id="3" transform="translate(110, 256)">
+            <rect x="-13" y="-12" width="26" height="24" rx="4" fill="#ec4899" stroke="#fbcfe8" stroke-width="2" />
+            <text y="4" text-anchor="middle" font-size="11" fill="#fff">🎁</text>
+          </g>
+          <g class="ornament cursor-pointer" data-id="4" transform="translate(160, 252)">
+            <rect x="-14" y="-13" width="28" height="26" rx="4" fill="#f97316" stroke="#fed7aa" stroke-width="2" />
+            <text y="4" text-anchor="middle" font-size="11" fill="#fff">12</text>
+          </g>
+          <g class="ornament cursor-pointer" data-id="5" transform="translate(212, 258)">
+            <rect x="-13" y="-12" width="26" height="24" rx="4" fill="#8b5cf6" stroke="#ddd6fe" stroke-width="2" />
+            <text y="4" text-anchor="middle" font-size="11" fill="#fff">💌</text>
+          </g>
+        </svg>
+
+        <p class="text-[11px] sm:text-xs text-center text-emerald-200/90 mt-1">
+          Bấm vào từng quả châu / hộp quà trên cây để mở lời chúc bí mật!
+        </p>
+      </div>
+
+      <!-- Cột giữa: Nhân vật Duy Hùng (Visual Novel Sprite) -->
+      <div class="lg:col-span-4 glass-panel rounded-3xl p-4 sm:p-5 flex flex-col items-center justify-between relative min-h-[370px]">
+        <div class="w-full flex items-center justify-between">
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-300/30">
+            👤 Duy Hùng • Lớp 12
+          </span>
+          <span id="moodBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-400/20 text-amber-200">
+            Đang tập trung
+          </span>
+        </div>
+
+        <!-- Đám mây Overthinking (bấm để đập/xua tan) -->
+        <button
+          id="cloudBtn"
+          type="button"
+          class="overthink-cloud game-btn mt-2 px-3.5 py-1.5 rounded-full bg-slate-700/90 hover:bg-slate-600 border border-slate-400/40 text-xs font-semibold text-slate-100 flex items-center gap-1.5 shadow-md"
+        >
+          <span>☁️</span>
+          <span id="cloudText">Overthinking x3 — Bấm để dập tắt!</span>
+        </button>
+
+        <!-- Sprite nhân vật nam Duy Hùng -->
+        <div class="hero-float my-2 relative">
+          <svg id="heroSvg" viewBox="0 0 220 230" class="w-44 sm:w-52 h-auto drop-shadow-[0_12px_24px_rgba(56,189,248,0.28)]">
+            <!-- Hào quang Vật lý nhẹ -->
+            <circle cx="110" cy="112" r="78" fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="6 6" />
+            <!-- Công thức Vật lý bay quanh -->
+            <text x="20" y="54" fill="#7dd3fc" font-size="13" font-weight="700" opacity="0.85">F=ma</text>
+            <text x="162" y="64" fill="#fde68a" font-size="13" font-weight="700" opacity="0.85">v=v₀+at</text>
+            <!-- Áo khoác đồng phục / mùa đông -->
+            <path d="M56 212 Q64 150 110 148 Q156 150 164 212 Z" fill="#1e3a8a" stroke="#93c5fd" stroke-width="2" />
+            <path d="M96 150 L110 184 L124 150" fill="#e2e8f0" />
+            <!-- Khăn len Giáng sinh -->
+            <path d="M78 152 Q110 168 142 152 L138 168 Q110 180 82 168 Z" fill="#ef4444" />
+            <rect x="122" y="164" width="14" height="32" rx="4" fill="#dc2626" />
+            <!-- Đầu -->
+            <circle cx="110" cy="104" r="44" fill="#fed7aa" />
+            <!-- Má hồng / biểu cảm -->
+            <ellipse id="cheekL" cx="82" cy="116" rx="8" ry="4.5" fill="#fb7185" opacity="0.35" />
+            <ellipse id="cheekR" cx="138" cy="116" rx="8" ry="4.5" fill="#fb7185" opacity="0.35" />
+            <!-- Mắt -->
+            <g id="eyesGroup">
+              <circle cx="92" cy="106" r="5.5" fill="#0f172a" />
+              <circle cx="90" cy="104" r="2" fill="#fff" />
+              <circle cx="128" cy="106" r="5.5" fill="#0f172a" />
+              <circle cx="126" cy="104" r="2" fill="#fff" />
+            </g>
+            <!-- Miệng -->
+            <path id="mouthPath" d="M98 124 Q110 133 122 124" fill="none" stroke="#7c2d12" stroke-width="3" stroke-linecap="round" />
+            <!-- Tóc nam gọn đẹp -->
+            <path d="M64 102 Q66 48 112 52 Q156 50 156 102 Q144 76 126 78 Q112 66 96 82 Q78 76 64 102 Z" fill="#0f172a" />
+            <!-- Mũ Noel lệch nhẹ -->
+            <path d="M74 68 Q112 24 156 64 Z" fill="#dc2626" />
+            <rect x="70" y="62" width="84" height="13" rx="6" fill="#f8fafc" />
+            <circle cx="158" cy="63" r="8" fill="#f8fafc" />
+            <!-- Quả bóng chuyền bên cạnh -->
+            <g id="volleyballIcon" transform="translate(174, 178)">
+              <circle r="22" fill="#f8fafc" stroke="#0f172a" stroke-width="2" />
+              <path d="M-18 -11 Q0 0 18 -11 M-12 18 Q2 2 14 -17 M-20 4 Q2 12 21 -2" fill="none" stroke="#2563eb" stroke-width="2.5" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- Mini-actions kiểu game -->
+        <div class="w-full grid grid-cols-2 gap-2">
+          <button id="spikeBtn" type="button" class="game-btn py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow">
+            🏐 Phát bóng tiếp sức
+          </button>
+          <button id="wishStarBtn" type="button" class="game-btn py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow">
+            🌠 Thả sao băng ước
+          </button>
+        </div>
+      </div>
+
+      <!-- Cột phải: Lò sưởi ấm áp + Quà từ Trúc -->
+      <div class="lg:col-span-3 glass-panel rounded-3xl p-4 sm:p-5 flex flex-col items-center justify-between min-h-[370px]">
+        <div class="w-full flex items-center justify-between text-xs">
+          <span class="font-semibold text-orange-300">🔥 Lò Sưởi Ấm Áp</span>
+          <button id="warmBtn" type="button" class="game-btn px-2.5 py-1 rounded-full bg-orange-500/25 text-orange-200 border border-orange-400/30 font-semibold">
+            Sưởi ấm +HP
+          </button>
+        </div>
+
+        <!-- Lò sưởi SVG -->
+        <svg viewBox="0 0 240 230" class="w-full max-w-[230px] h-auto my-1">
+          <!-- Bệ lò sưởi -->
+          <rect x="20" y="42" width="200" height="24" rx="6" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.5" />
+          <rect x="30" y="66" width="180" height="142" rx="8" fill="#450a0a" stroke="#991b1b" stroke-width="2" />
+          <!-- Tất Giáng sinh -->
+          <g transform="translate(64, 66)">
+            <rect x="-6" y="0" width="12" height="18" rx="2" fill="#22c55e" />
+            <path d="M-6 14 L-16 24 Q-10 32 4 24 L6 14 Z" fill="#16a34a" />
+          </g>
+          <g transform="translate(174, 66)">
+            <rect x="-6" y="0" width="12" height="18" rx="2" fill="#ef4444" />
+            <path d="M-6 14 L-16 24 Q-10 32 4 24 L6 14 Z" fill="#dc2626" />
+          </g>
+          <!-- Hốc lửa -->
+          <path d="M62 208 L62 132 Q120 96 178 132 L178 208 Z" fill="#0f172a" />
+          <!-- Củi -->
+          <rect x="82" y="186" width="76" height="12" rx="5" fill="#78350f" transform="rotate(-6 120 192)" />
+          <rect x="84" y="190" width="74" height="12" rx="5" fill="#92400e" transform="rotate(7 120 196)" />
+          <!-- Ngọn lửa -->
+          <path class="flame-main" d="M120 112 Q154 156 144 194 Q120 206 96 194 Q86 156 120 112 Z" fill="#f97316" />
+          <path class="flame-sub" d="M120 136 Q138 166 132 194 Q120 202 108 194 Q102 166 120 136 Z" fill="#fde047" />
+        </svg>
+
+        <button id="trucGiftBtn" type="button" class="game-btn w-full py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-400 via-rose-400 to-pink-500 text-slate-950 shadow-lg">
+          🎁 Mở hộp quà từ Trúc (2026)
+        </button>
+      </div>
+    </section>
+
+    <!-- Hộp thoại Visual Novel / Kho lời chúc lớp 12 -->
+    <section class="glass-panel rounded-3xl p-4 sm:p-6 flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-1.5" id="tabBar">
+          <button data-cat="all" class="tab-btn game-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950">✨ Tất cả</button>
+          <button data-cat="xmas" class="tab-btn game-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200">🎄 Giáng sinh</button>
+          <button data-cat="overthink" class="tab-btn game-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200">☁️ Dập Overthinking</button>
+          <button data-cat="buff" class="tab-btn game-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200">⚛️🏐 Lý & Bóng chuyền</button>
+          <button data-cat="truc" class="tab-btn game-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200">💌 Từ Trúc</button>
+        </div>
+        <span id="dialCounter" class="text-xs text-slate-300 font-medium">Lời chúc 1 / 16</span>
+      </div>
+
+      <div class="bg-slate-950/65 border border-white/10 rounded-2xl p-4 sm:p-5 min-h-[118px] flex flex-col justify-between">
+        <div class="flex items-center gap-2 mb-2">
+          <span id="speakerTag" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+            Duy Hùng (NPC Đồng Hành)
+          </span>
+          <span id="quoteTag" class="text-xs text-amber-300/90 font-medium"></span>
+        </div>
+        <p id="dialogueText" class="text-sm sm:text-lg leading-relaxed text-slate-100 font-medium"></p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button id="prevBtn" type="button" class="game-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white">
+            ← Quay lại
+          </button>
+          <button id="nextBtn" type="button" class="game-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">
+            Tiếp theo →
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="drawBtn" type="button" class="game-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950">
+            🃏 Rút thẻ lời chúc
+          </button>
+          <button id="buffBtn" type="button" class="game-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-rose-500 hover:bg-rose-400 text-white">
+            💖 Thả quà / Buff tinh thần
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      // ================== DỮ LIỆU LỜI CHÚC (16+ CÂU) ==================
+      const DIALOGUES = [
+        { cat: 'xmas', speaker: 'Duy Hùng (Đồng Hành)', tag: 'Giáng sinh 2026', text: 'Giáng sinh 2026 rồi! Năm nay là lớp 12, dù lịch học dày đặc nhưng ngồi cạnh lò sưởi ngắm tuyết rơi thế này thấy nhẹ lòng hẳn.' },
+        { cat: 'overthink', speaker: 'Duy Hùng (Đồng Hành)', tag: 'An ủi & Xoa dịu', text: 'Ê, lâu lâu bị suy nghĩ nhiều quá mệt lắm đúng không? Không cần lúc nào cũng gồng mình giải hết mọi bài toán của cuộc đời đâu, nghỉ một nhịp đã.' },
+        { cat: 'buff', speaker: 'Duy Hùng (Đồng Hành)', tag: 'Vật lý 12', text: 'Giỏi Vật lý như Duy Hùng thì nhớ nhé: mọi áp lực lớn đều có thể cân bằng lại, miễn là giữ đúng pha và đừng tự tạo ma sát làm hao mòn chính mình.' },
+        { cat: 'buff', speaker: 'Duy Hùng (Đồng Hành)', tag: 'Bóng chuyền', text: 'Ra sân đập một quả bóng chuyền thật đã đi! Chặn đứng đám mây lo âu ngay trên lưới như cách Duy Hùng cứu bóng vậy.' },
+        { cat: 'truc', speaker: 'Trúc • Năm 2026', tag: 'Lời nhắn trân trọng', text: 'Chúc Duy Hùng Giáng sinh thật ấm áp! Trong năm 2026 này, Duy Hùng là người bạn rất đáng trân trọng của Trúc. Cảm ơn vì đã luôn cố gắng hết mình.' },
+        { cat: 'xmas', speaker: 'Ông già Noel & Tuần lộc', tag: 'Quà đặc biệt', text: 'Ho ho ho! Tặng riêng học sinh lớp 12 Duy Hùng một bao tải bình tĩnh, thêm 200% trí nhớ và một giấc ngủ thật sâu không mộng mị.' },
+        { cat: 'overthink', speaker: 'Duy Hùng (Đồng Hành)', tag: 'Dập tắt Overthinking', text: 'Những giả thuyết "nếu như..." chưa xảy ra thì đừng cho nó chiếm RAM trong đầu. Tắt bớt tab suy nghĩ, bật chế độ Ngắm Sao lên nào.' },
+        { cat: 'buff', speaker: 'Duy Hùng (Đồng Hành)', tag: 'Tiếp sức lớp 12', text: 'Lớp 12 không đo bằng việc bạn không bao giờ mệt, mà đo bằng việc mệt xong bạn vẫn dám bước tiếp. Duy Hùng đang làm rất tốt rồi!' },
+        { cat: 'truc', speaker: 'Trúc • Năm 2026', tag: 'Hẹn đồng hành', text: 'Mong rằng sau mùa thi và những ngày bận rộn, tụi mình vẫn sẽ tiếp tục chơi và đồng hành cùng nhau thật vui như năm 2026 nhé Duy Hùng!' },
+        { cat: 'xmas', speaker: 'Hệ thống Game', tag: 'Buff Mùa Đông', text: 'Hiệu ứng kích hoạt: Lò sưởi + Ánh đèn cây thông + Tuyết rơi = Giảm 50% mệt mỏi cho sĩ tử lớp 12 Duy Hùng.' },
+        { cat: 'overthink', speaker: 'Trúc • Năm 2026', tag: 'Cổ vũ', text: 'Nếu hôm nào Duy Hùng thấy đầu óc nặng trĩu vì suy nghĩ quá nhiều, cứ nhớ là có người luôn mong Duy Hùng được vui và bớt áp lực.' },
+        { cat: 'buff', speaker: 'Duy Hùng (Đồng Hành)', tag: 'Quỹ đạo hoàn hảo', text: 'Đường bóng chuyền đẹp nhất là khi có lực đẩy chuẩn xác; hành trình lớp 12 của Duy Hùng cũng đang đi đúng quỹ đạo của riêng mình.' },
+        { cat: 'xmas', speaker: 'Ngôi sao đỉnh thông', tag: 'Ước nguyện', text: 'Ước cho mọi đề kiểm tra Vật lý của Duy Hùng đều hiền hòa, mọi cú phát bóng đều chuẩn xác và nụ cười luôn ở lại.' },
+        { cat: 'overthink', speaker: 'Hệ thống Game', tag: 'Mental Shield', text: 'Cảnh báo: Overthinking vượt ngưỡng! Đề xuất bấm "Chặn Overthinking" hoặc "Sưởi ấm +HP" để hồi phục tinh thần.' },
+        { cat: 'buff', speaker: 'Duy Hùng (Đồng Hành)', tag: 'Bản lĩnh 12', text: 'Cố gắng nhiều là điều đáng nể, nhưng biết tự thương mình mới là đỉnh cao. Nghỉ giải lao 5 phút rồi chiến tiếp nha Duy Hùng!' },
+        { cat: 'truc', speaker: 'Trúc • Năm 2026', tag: 'Giáng sinh an lành', text: 'Merry Christmas 2026, Duy Hùng! Chúc bạn một mùa đông không cô đơn, nhiều sao băng đẹp và thật nhiều niềm vui.' }
+      ];
+
+      const TREE_GIFTS = [
+        '⚛️ Quà Vật lý: Chúc Duy Hùng nhìn đề là ra hướng giải, tính toán chuẩn từng chữ số!',
+        '🏐 Quà Bóng chuyền: Chúc mỗi pha bật nhảy đều bay cao, đập bóng uy lực và xả hết stress!',
+        '⭐ Quà Ngôi sao: Một vệt sao băng dành riêng cho điều ước thầm kín của Duy Hùng năm 2026.',
+        '🎁 Quà Lớp 12: Miễn nhiễm tạm thời với những câu hỏi "mình có đang tụt lại không?".',
+        '🔥 Quà Lò sưởi: +25 Mental Shield! Hôm nay không cần gồng mình nữa đâu.',
+        '💌 Quà từ Trúc: Cảm ơn Duy Hùng vì đã là người bạn đáng trân trọng trong năm 2026. Hẹn tiếp tục chơi cùng nhau!'
+      ];
+
+      // ================== TRẠNG THÁI GAME ==================
+      const state = {
+        hp: 80,
+        mp: 92,
+        sp: 88,
+        clouds: 3,
+        category: 'all',
+        index: 0,
+        openedGifts: new Set(),
+        stargaze: false,
+        sound: true
+      };
+
+      // ================== ÂM THANH NHẸ (Web Audio API) ==================
+      let audioCtx = null;
+      function playTone(freq = 660, duration = 0.14, type = 'sine', gainVal = 0.05) {
+        if (!state.sound) return;
+        try {
+          if (!audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      // ================== TOAST ==================
+      function showToast(msg, accent = 'border-amber-400/50') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = `pop-in pointer-events-auto glass-panel rounded-2xl px-4 py-3 text-xs sm:text-sm text-slate-100 border ${accent}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          el.style.transition = 'all 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 3400);
+      }
+
+      // ================== CẬP NHẬT CHỈ SỐ & BIỂU CẢM ==================
+      function updateStats(dHp = 0, dMp = 0, dSp = 0) {
+        state.hp = Math.max(0, Math.min(100, state.hp + dHp));
+        state.mp = Math.max(0, Math.min(100, state.mp + dMp));
+        state.sp = Math.max(0, Math.min(100, state.sp + dSp));
+
+        document.getElementById('hpVal').textContent = `${state.hp}/100`;
+        document.getElementById('mpVal').textContent = `${state.mp}/100`;
+        document.getElementById('spVal').textContent = `${state.sp}/100`;
+
+        document.getElementById('hpBar').style.width = `${state.hp}%`;
+        document.getElementById('mpBar').style.width = `${state.mp}%`;
+        document.getElementById('spBar').style.width = `${state.sp}%`;
+
+        const moodBadge = document.getElementById('moodBadge');
+        const mouth = document.getElementById('mouthPath');
+        const cheekL = document.getElementById('cheekL');
+        const cheekR = document.getElementById('cheekR');
+
+        if (state.clouds > 0) {
+          moodBadge.textContent = 'Hơi overthinking';
+          moodBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-500/30 text-slate-200';
+          mouth.setAttribute('d', 'M100 128 Q110 124 120 128');
+          cheekL.setAttribute('opacity', '0.15');
+          cheekR.setAttribute('opacity', '0.15');
+        } else if (state.hp >= 90) {
+          moodBadge.textContent = 'Rạng rỡ & đầy năng lượng';
+          moodBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/25 text-emerald-200';
+          mouth.setAttribute('d', 'M95 122 Q110 139 125 122');
+          cheekL.setAttribute('opacity', '0.65');
+          cheekR.setAttribute('opacity', '0.65');
+        } else {
+          moodBadge.textContent = 'Bình tĩnh & ấm áp';
+          moodBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-400/20 text-amber-200';
+          mouth.setAttribute('d', 'M98 124 Q110 134 122 124');
+          cheekL.setAttribute('opacity', '0.4');
+          cheekR.setAttribute('opacity', '0.4');
+        }
+      }
+
+      function updateCloudUI() {
+        const cloudBtn = document.getElementById('cloudBtn');
+        const cloudText = document.getElementById('cloudText');
+        if (state.clouds > 0) {
+          cloudText.textContent = `Overthinking x${state.clouds} — Bấm để dập tắt!`;
+          cloudBtn.classList.remove('opacity-70');
+        } else {
+          cloudText.textContent = '✨ Đầu óc nhẹ tênh! (Bấm để thả thêm mây xả)';
+        }
+        updateStats(0, 0, 0);
+      }
+
+      // ================== ĐỐI THOẠI ==================
+      function getFilteredDialogues() {
+        if (state.category === 'all') return DIALOGUES;
+        return DIALOGUES.filter(d => d.cat === state.category);
+      }
+
+      function renderDialogue() {
+        const list = getFilteredDialogues();
+        if (state.index >= list.length) state.index = 0;
+        if (state.index < 0) state.index = list.length - 1;
+        const item = list[state.index];
+        document.getElementById('speakerTag').textContent = item.speaker;
+        document.getElementById('quoteTag').textContent = `• ${item.tag}`;
+        document.getElementById('dialogueText').textContent = item.text;
+        document.getElementById('dialCounter').textContent = `Lời chúc ${state.index + 1} / ${list.length}`;
+      }
+
+      // ================== CANVAS SAO, SAO BĂNG & TUYẾT RƠI ==================
+      const canvas = document.getElementById('skyCanvas');
+      const ctx = canvas.getContext('2d');
+      let width = 0;
+      let height = 0;
+      let stars = [];
+      let snow = [];
+      let meteors = [];
+      let bursts = [];
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const starCount = Math.min(180, Math.floor((width * height) / 7000));
+        stars = Array.from({ length: starCount }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height * 0.85,
+          r: Math.random() * 1.8 + 0.5,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.015 + Math.random() * 0.03
+        }));
+
+        const snowCount = Math.min(110, Math.floor(width / 12));
+        snow = Array.from({ length: snowCount }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 3 + 1.1,
+          vy: 0.6 + Math.random() * 1.4,
+          vx: (Math.random() - 0.5) * 0.7,
+          sway: Math.random() * Math.PI * 2
+        }));
+      }
+
+      function spawnMeteor(x, y) {
+        const startX = x ?? Math.random() * width * 0.8 + width * 0.1;
+        const startY = y ?? Math.random() * height * 0.35 + 20;
+        meteors.push({
+          x: startX,
+          y: startY,
+          vx: -(6 + Math.random() * 5),
+          vy: 3.5 + Math.random() * 3,
+          life: 1
+        });
+        playTone(920, 0.25, 'triangle', 0.04);
+      }
+
+      function spawnBurst(x, y, colors = ['#fde047', '#fb7185', '#38bdf8', '#4ade80']) {
+        for (let i = 0; i < 20; i++) {
+          const angle = (Math.PI * 2 * i) / 20 + Math.random() * 0.2;
+          const speed = 1.6 + Math.random() * 3.8;
+          bursts.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            color: colors[i % colors.length]
+          });
+        }
+      }
+
+      function drawConstellation() {
+        if (!state.stargaze || stars.length < 8) return;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(165, 243, 252, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i < 7; i++) {
+          const s = stars[i * 4 % stars.length];
+          if (i === 0) ctx.moveTo(s.x, s.y);
+          else ctx.lineTo(s.x, s.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function animateSky() {
+        ctx.clearRect(0, 0, width, height);
+
+        // Sao nhấp nháy
+        for (const s of stars) {
+          s.phase += s.speed;
+          const alpha = 0.35 + 0.65 * Math.abs(Math.sin(s.phase));
+          ctx.fillStyle = `rgba(255, 250, 224, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        drawConstellation();
+
+        // Sao băng ngẫu nhiên
+        if (Math.random() < (state.stargaze ? 0.035 : 0.006)) {
+          spawnMeteor();
+        }
+        for (let i = meteors.length - 1; i >= 0; i--) {
+          const m = meteors[i];
+          ctx.save();
+          const grad = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 8, m.y - m.vy * 8);
+          grad.addColorStop(0, `rgba(255, 255, 255, ${m.life})`);
+          grad.addColorStop(1, 'rgba(125, 211, 252, 0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(m.x, m.y);
+          ctx.lineTo(m.x - m.vx * 8, m.y - m.vy * 8);
+          ctx.stroke();
+          ctx.restore();
+          m.x += m.vx;
+          m.y += m.vy;
+          m.life -= 0.022;
+          if (m.life <= 0) meteors.splice(i, 1);
+        }
+
+        // Tuyết rơi
+        for (const f of snow) {
+          f.sway += 0.02;
+          f.x += f.vx + Math.sin(f.sway) * 0.35;
+          f.y += f.vy;
+          if (f.y > height + 10) {
+            f.y = -10;
+            f.x = Math.random() * width;
+          }
+          if (f.x > width + 10) f.x = -10;
+          if (f.x < -10) f.x = width + 10;
+
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Pháo hoa / hạt buff
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const p = bursts[i];
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.06;
+          p.life -= 0.025;
+          if (p.life <= 0) bursts.splice(i, 1);
+        }
+        ctx.globalAlpha = 1;
+
+        requestAnimationFrame(animateSky);
+      }
+
+      // ================== SỰ KIỆN TƯƠNG TÁC ==================
+      canvas.addEventListener('click', (e) => {
+        spawnMeteor(e.clientX, e.clientY);
+        spawnBurst(e.clientX, e.clientY, ['#bae6fd', '#fde047', '#f5d0fe']);
+        if (state.stargaze) {
+          showToast('🌠 Một vì sao vừa nhận điều ước của Duy Hùng!');
+        }
+      });
+
+      document.getElementById('stargazeToggle').addEventListener('click', () => {
+        state.stargaze = !state.stargaze;
+        document.body.classList.toggle('stargaze-mode', state.stargaze);
+        document.getElementById('stargazeLabel').textContent = state.stargaze ? 'Thoát Ngắm Sao' : 'Chế độ Ngắm Sao';
+        if (state.stargaze) {
+          spawnMeteor(width * 0.7, height * 0.18);
+          spawnMeteor(width * 0.45, height * 0.25);
+          showToast('✨ Đang ngắm sao cùng Duy Hùng — bấm lên bầu trời để thả sao băng!');
+        }
+      });
+
+      document.getElementById('soundToggle').addEventListener('click', () => {
+        state.sound = !state.sound;
+        document.getElementById('soundIcon').textContent = state.sound ? '🔊' : '🔇';
+        showToast(state.sound ? 'Đã bật âm thanh nhẹ nhàng.' : 'Đã tắt âm thanh.');
+      });
+
+      // Cây thông ornaments
+      document.querySelectorAll('.ornament').forEach((el) => {
+        el.addEventListener('click', (e) => {
+          const id = Number(el.dataset.id);
+          state.openedGifts.add(id);
+          document.getElementById('openedCount').textContent = state.openedGifts.size;
+          const rect = el.getBoundingClientRect();
+          spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          playTone(784, 0.18, 'sine', 0.06);
+          updateStats(4, 4, 4);
+          showToast(TREE_GIFTS[id] || '🎄 Quà Giáng sinh cho Duy Hùng!');
+        });
+      });
+
+      document.getElementById('topStar').addEventListener('click', (e) => {
+        const rect = e.target.getBoundingClientRect();
+        spawnMeteor(rect.left, rect.top);
+        spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, ['#fde047', '#fef08a']);
+        playTone(1046, 0.22, 'triangle', 0.06);
+        showToast('⭐ Ngôi sao đỉnh thông tỏa sáng cho hành trình lớp 12 của Duy Hùng!');
+      });
+
+      // Ông già Noel
+      document.getElementById('santaBtn').addEventListener('click', (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, ['#ef4444', '#fde047', '#22c55e']);
+        playTone(880, 0.2, 'triangle', 0.07);
+        updateStats(10, 10, 10);
+        showToast('🎅 Ông già Noel & Tuần lộc thả quà: +10 tất cả chỉ số cho Duy Hùng!');
+      });
+
+      // Đám mây overthinking
+      document.getElementById('cloudBtn').addEventListener('click', (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, ['#38bdf8', '#a5f3fc', '#fde047']);
+        playTone(587, 0.16, 'sine', 0.06);
+        if (state.clouds > 0) {
+          state.clouds -= 1;
+          updateStats(8, 5, 3);
+          showToast('☁️💥 Đã chặn đứng 1 tầng Overthinking! Đầu óc nhẹ hơn rồi đó.');
+        } else {
+          state.clouds = 2;
+          showToast('☁️ Đã gom bớt suy nghĩ thừa để xả vào gió đông.');
+        }
+        updateCloudUI();
+      });
+
+      // Mini-actions
+      document.getElementById('spikeBtn').addEventListener('click', () => {
+        playTone(698, 0.14, 'square', 0.035);
+        updateStats(3, 2, 12);
+        spawnBurst(width * 0.5, height * 0.5, ['#4ade80', '#2dd4bf', '#fde047']);
+        showToast('🏐 BÙM! Cú phát bóng chuyền tiếp sức chuẩn xác — +12 Spike Energy!');
+      });
+
+      document.getElementById('wishStarBtn').addEventListener('click', () => {
+        spawnMeteor(width * 0.78, height * 0.15);
+        spawnMeteor(width * 0.62, height * 0.22);
+        updateStats(5, 10, 2);
+        showToast('🌠 Thả sao băng ước nguyện thành công! Chúc Duy Hùng vững vàng lớp 12.');
+      });
+
+      document.getElementById('warmBtn').addEventListener('click', () => {
+        playTone(523, 0.22, 'sine', 0.05);
+        updateStats(12, 0, 4);
+        showToast('🔥 Lò sưởi bập bùng sưởi ấm Duy Hùng — +12 Mental Shield!');
+      });
+
+      document.getElementById('trucGiftBtn').addEventListener('click', () => {
+        playTone(987, 0.24, 'triangle', 0.06);
+        updateStats(10, 8, 8);
+        spawnBurst(width * 0.5, height * 0.45, ['#fb7185', '#fde047', '#c084fc']);
+        state.category = 'truc';
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.className = b.dataset.cat === 'truc'
+            ? 'tab-btn game-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950'
+            : 'tab-btn game-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200';
+        });
+        state.index = 0;
+        renderDialogue();
+        showToast('🎁 Đã mở hộp quà từ Trúc (2026)! Mong tụi mình tiếp tục chơi cùng nhau.');
+      });
+
+      // Điều hướng lời chúc
+      document.getElementById('prevBtn').addEventListener('click', () => {
+        state.index -= 1;
+        renderDialogue();
+      });
+      document.getElementById('nextBtn').addEventListener('click', () => {
+        state.index += 1;
+        renderDialogue();
+      });
+      document.getElementById('drawBtn').addEventListener('click', () => {
+        const list = getFilteredDialogues();
+        state.index = Math.floor(Math.random() * list.length);
+        renderDialogue();
+        playTone(740, 0.14, 'sine', 0.05);
+        showToast('🃏 Đã rút một thẻ lời chúc mới cho Duy Hùng!');
+      });
+      document.getElementById('buffBtn').addEventListener('click', () => {
+        updateStats(8, 8, 8);
+        spawnBurst(width * 0.5, height * 0.65, ['#fb7185', '#4ade80', '#38bdf8', '#fde047']);
+        playTone(880, 0.2, 'sine', 0.06);
+        showToast('💖 Thả quà & buff tinh thần thành công! Duy Hùng cố lên nhé!');
+      });
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.category = btn.dataset.cat;
+          state.index = 0;
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.className = b === btn
+              ? 'tab-btn game-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950'
+              : 'tab-btn game-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200';
+          });
+          renderDialogue();
+        });
+      });
+
+      // Khởi tạo
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      updateCloudUI();
+      renderDialogue();
+      requestAnimationFrame(animateSky);
+    })();
+  </script>
+</body>
+</html>
